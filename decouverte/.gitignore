@@ -1,0 +1,10 @@
+node_modules
+frames/
+seq/
+still_*.png
+contact.png
+chk*.png
+*.wav
+cues.json
+noe/trim*.wav
+photos/prev/
