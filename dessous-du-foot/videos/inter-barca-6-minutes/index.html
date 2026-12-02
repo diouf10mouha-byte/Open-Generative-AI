@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Kalam:wght@700&display=swap" rel="stylesheet">
+<script src="node_modules/roughjs/bundled/rough.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; }
+  body { position: relative; background: #101a14; font-family: 'Permanent Marker', 'Noto Color Emoji', sans-serif; }
+  #board { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #24423a 0%, #17291f 65%, #0b140f 100%); }
+  #flashc { position: absolute; inset: 0; opacity: 0; }
+  /* photo layers */
+  #full { position: absolute; inset: 0; overflow: hidden; display: none; background: #000; }
+  #full img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 40%; }
+  #full .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,.05) 55%, rgba(0,0,0,.85) 100%); }
+  #card { position: absolute; left: 90px; top: 380px; width: 900px; height: 1060px; display: none; background: #f4f1e6; padding: 18px 18px 70px;
+          box-shadow: 0 30px 60px rgba(0,0,0,.6); transform-origin: 50% 50%; }
+  #card .win { width: 100%; height: 100%; overflow: hidden; }
+  #card img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transform-origin: 50% 40%; }
+  svg#s { position: absolute; inset: 0; }
+  svg#s .pop { transform-box: fill-box; transform-origin: center; }
+  /* lower-third name tag */
+  #tag { position: absolute; left: 60px; top: 1280px; display: none; align-items: stretch; transform-origin: 0 50%; }
+  #tag .min { background: #ffe066; color: #111; font-size: 60px; padding: 6px 22px; }
+  #tag .nm { background: rgba(10,10,10,.85); color: #fff; font-size: 60px; padding: 6px 26px; border-left: 8px solid var(--c, #0068b5); }
+  /* mini scoreboard */
+  #sb { position: absolute; top: 130px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 18px;
+        background: rgba(8,12,10,.88); border: 3px solid rgba(255,255,255,.85); border-radius: 18px; padding: 10px 26px; color: #fff; font-size: 40px; white-space: nowrap; }
+  #sb img { width: 58px; height: 58px; object-fit: contain; }
+  #sb .sc { font-size: 62px; min-width: 150px; text-align: center; }
+  #sb .mn { color: #ffe066; font-size: 34px; margin-left: 8px; }
+  #progress { position: absolute; top: 22px; left: 22px; height: 12px; background: #ffe066; }
+  #chip { position: absolute; top: 56px; left: 50%; transform: translateX(-50%) rotate(-2deg); white-space: nowrap;
+          background: #ffe066; color: #1d3329; font-size: 34px; padding: 8px 28px; border-radius: 12px; }
+  #frame { position: absolute; inset: 0; border: 22px solid #6b4a2b; box-shadow: inset 0 0 0 6px #4a3119, inset 0 0 140px rgba(0,0,0,.5); }
+  #caption { position: absolute; top: 1480px; left: 40px; right: 40px; text-align: center; font-size: 96px; line-height: 1.15;
+             color: #fff; paint-order: stroke fill; -webkit-text-stroke: 11px #0e1a13; }
+  #caption span { display: inline-block; margin: 0 12px; }
+  #caption span.on { color: #ffe066; transform: scale(1.14) rotate(-2deg); }
+  #brand { position: absolute; bottom: 64px; left: 0; right: 0; text-align: center; font-family: 'Kalam'; font-size: 38px; color: #f4f1e6; opacity: .6; }
+</style>
+</head>
+<body>
+<div id="board"></div>
+<div id="full"><img id="fimg" alt=""><div class="shade"></div></div>
+<div id="card"><div class="win"><img id="cimg" alt=""></div></div>
+<svg id="s" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <defs><filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="3" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter></defs>
+  <g id="hud" filter="url(#chalk)"></g>
+</svg>
+<div id="tag"><div class="min" id="tagMin"></div><div class="nm" id="tagNm"></div></div>
+<div id="flashc"></div>
+<div id="sb"><img src="photos/barca-logo.png" alt="">BARÇA<span class="sc" id="sbSc">0 – 0</span>INTER<img src="photos/inter-logo.png" alt=""><span class="mn" id="sbMn"></span></div>
+<div id="frame"></div>
+<div id="progress"></div>
+<div id="chip">⚽ LES DESSOUS DU FOOT</div>
+<div id="caption"></div>
+<div id="brand">les histoires de foot qu'on ne t'a jamais racontées</div>
+
+<script>
+const CH = '#f4f1e6', YEL = '#ffe066', RED = '#ff6b6b', BLUE = '#7cc4ff', DARK = '#0e1a13', PINK = '#ff8fb3', GREEN = '#7be37b';
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('s'), HUD = document.getElementById('hud');
+const rc = rough.svg(svg);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const easeBack = x => { x = clamp(x); const c = 2.2; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+let TL, seed = 1;
+const DYN = {};
+const ITEMS = [], CUES = [], PUNCH = [], PHOTOS = [], TAGS = [], EV = [];
+const ro = o => Object.assign({ roughness: 2, bowing: 1.2, stroke: CH, strokeWidth: 6, seed: seed++ }, o || {});
+const S = i => TL.lines[i].start;
+function words(i) { return TL.lines[i].text.replace(/…/g, ' ').split(/\s+/).filter(w => w && !/^[:;!?,.]$/.test(w)); }
+function W(i, needle) {
+  const ws = words(i), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const d = TL.lines[i].end - TL.lines[i].start; let acc = 0;
+  for (let k = 0; k < ws.length; k++) { if (ws[k].toLowerCase().includes(needle.toLowerCase())) return d * acc / sum; acc += wt[k]; }
+  console.warn('word not found', i, needle); return 0;
+}
+function T(x, y, str, o = {}) {
+  const t = document.createElementNS(NS, 'text');
+  t.setAttribute('x', x); t.setAttribute('y', y); t.setAttribute('text-anchor', 'middle');
+  t.setAttribute('font-size', o.size || 80); t.setAttribute('fill', o.fill || CH);
+  t.setAttribute('font-family', (o.font || "'Permanent Marker'") + ", 'Noto Color Emoji'");
+  if (o.stroke !== false) { t.setAttribute('stroke', o.stroke || DARK); t.setAttribute('stroke-width', o.sw || 12); t.setAttribute('paint-order', 'stroke'); t.setAttribute('stroke-linejoin', 'round'); }
+  if (o.rot) t.setAttribute('transform', `rotate(${o.rot} ${x} ${y})`);
+  t.textContent = str; return t;
+}
+function IMG(href, x, y, w, h) { const im = document.createElementNS(NS, 'image'); im.setAttribute('href', href); im.setAttribute('x', x); im.setAttribute('y', y);
+  im.setAttribute('width', w); im.setAttribute('height', h); im.setAttribute('preserveAspectRatio', 'xMidYMid meet'); return im; }
+function G(...n) { const g = document.createElementNS(NS, 'g'); n.flat().forEach(x => x && g.appendChild(x)); return g; }
+const rect = (x, y, w, h, o) => rc.rectangle(x, y, w, h, ro(o));
+function add(scene, node, at = 0, until = null) { HUD.appendChild(node); node.classList.add('pop'); PUNCH.push(S(scene) + at); ITEMS.push({ node, scene, at, until }); return node; }
+function photo(scene, at, src, mode, o = {}) { PHOTOS.push(Object.assign({ scene, at, src, mode, z0: 1.0, z1: 1.12, x0: 0, x1: 0, dim: .8, rot: 0 }, o)); }
+function tag(scene, at, min, nm, col, until) { TAGS.push({ scene, at, min, nm, col, until }); }
+function goal(scene, at, b, i, mn, side) { EV.push({ t: S(scene) + at, b, i, mn, side }); CUES.push({ t: S(scene) + at, fx: 'roar' }); }
+
+function build() {
+  CUES.push({ t: .02, fx: 'whistle' });
+  TL.lines.forEach((l, i) => { if (i) CUES.push({ t: l.start - .05, fx: 'kick' }); });
+
+  // 0 — hook
+  photo(0, 0, 'photos/yamal-darmian.jpg', 'full', { z0: 1.15, z1: 1.0, dim: .5 });
+  add(0, T(540, 560, '120 MINUTES', { size: 130, fill: '#fff' }), .05);
+  add(0, T(540, 900, '6 MIN EN TÊTE', { size: 120, fill: YEL, rot: -4 }), W(0, 'six'));
+  add(0, T(540, 1080, '= EN FINALE 🏆', { size: 96, fill: GREEN, rot: -2 }), W(0, 'finale'));
+
+  // 1 — half-time 0-2
+  EV.push({ t: S(1), b: 0, i: 0, mn: "0'" });
+  add(1, T(540, 700, 'MI-TEMPS', { size: 130, fill: YEL }), .05, W(1, 'Lautaro'));
+  photo(1, W(1, 'Lautaro'), 'photos/lautaro.jpg', 'full', { z0: 1.0, z1: 1.15, x0: 60, x1: -40 });
+  goal(1, W(1, 'Lautaro'), 0, 1, "21'", 'i'); tag(1, W(1, 'Lautaro'), "21'", 'LAUTARO', '#0068b5', W(1, 'Çalhanoğlu'));
+  photo(1, W(1, 'Çalhanoğlu'), 'photos/calhanoglu.jpg', 'full', { z0: 1.12, z1: 1.0 });
+  goal(1, W(1, 'Çalhanoğlu'), 0, 2, "45+1'", 'i'); tag(1, W(1, 'Çalhanoğlu'), "45+1'", 'ÇALHANOĞLU (pén.)', '#0068b5');
+
+  // 2 — comeback 2-2
+  photo(2, 0, 'photos/c-huddle.jpg', 'card', { rot: -3, z0: 1.0, z1: 1.1 });
+  add(2, T(540, 1380, 'MORT ? 💀', { size: 100, fill: RED, rot: -4 }), .2, W(2, 'García'));
+  photo(2, W(2, 'García'), 'photos/thuram-garcia.jpg', 'full', { z0: 1.2, z1: 1.05, x0: 120, x1: 160 });
+  goal(2, W(2, 'García'), 1, 2, "54'", 'b'); tag(2, W(2, 'García'), "54'", 'ERIC GARCÍA', '#a50044', W(2, 'Olmo'));
+  goal(2, W(2, 'Olmo'), 2, 2, "60'", 'b'); photo(2, W(2, 'Olmo'), null, 'none');
+  add(2, T(540, 760, "60'", { size: 150, fill: YEL }), W(2, 'Olmo'));
+  add(2, T(540, 920, 'DANI OLMO', { size: 120, fill: '#fff' }), W(2, 'Olmo'));
+  add(2, T(540, 1150, '2 – 2', { size: 220, fill: PINK }), W(2, 'égalité'));
+
+  // 3 — Yamal
+  photo(3, 0, 'photos/yamal-mkhitaryan.jpg', 'full', { z0: 1.0, z1: 1.18, dim: .85 });
+  tag(3, W(3, 'Yamal'), '17 ANS', 'LAMINE YAMAL', '#a50044');
+
+  // 4 — Raphinha 87'
+  goal(4, W(4, 'Raphinha'), 3, 2, "87'", 'b');
+  add(4, T(540, 700, "87'", { size: 200, fill: YEL }), .05);
+  add(4, T(540, 880, 'RAPHINHA', { size: 140, fill: '#fff' }), W(4, 'Raphinha'));
+  add(4, G(rect(170, 990, 740, 150, { stroke: GREEN, strokeWidth: 8 }), T(540, 1090, 'BARÇA EN FINALE', { size: 72, fill: GREEN, stroke: false })), W(4, 'devant'));
+  add(4, T(540, 1330, '🤫 San Siro se tait', { size: 70, font: 'Kalam' }), W(4, 'San'));
+
+  // 5 — three minutes, Acerbi
+  DYN.clock = add(5, T(540, 720, '3:00', { size: 260, fill: '#fff' }), .05, W(5, 'Acerbi'));
+  add(5, T(540, 900, 'à tenir', { size: 80, font: 'Kalam' }), .3, W(5, 'Acerbi'));
+  add(5, IMG('photos/inter-logo.png', 370, 470, 340, 340), W(5, 'Acerbi'));
+  add(5, T(540, 980, "90+3'", { size: 170, fill: BLUE }), W(5, 'Acerbi'));
+  add(5, T(540, 1130, 'ACERBI · 37 ANS', { size: 90, fill: '#fff' }), W(5, 'trente'));
+  goal(5, W(5, 'égalise'), 3, 3, "90+3'", 'i');
+
+  // 6 — extra time, real scoreboard
+  EV.push({ t: S(6), b: 3, i: 3, mn: 'prol.' });
+  add(6, T(540, 800, 'PROLONGATION', { size: 120, fill: YEL }), .05, W(6, 'Frattesi'));
+  photo(6, W(6, 'Frattesi'), 'photos/tableau-4-3.jpg', 'full', { z0: 1.05, z1: 1.3, dim: 1 });
+  goal(6, W(6, 'Frattesi'), 3, 4, "99'", 'i');
+  CUES.push({ t: S(6) + W(6, 'fini'), fx: 'whistle' });
+
+  // 7 — tears (each image once)
+  photo(7, 0, 'photos/raphinha-larmes.jpg', 'full', { z0: 1.0, z1: 1.15, dim: .9 });
+  photo(7, W(7, 'Cubarsí'), 'photos/c-cubarsi-2.jpg', 'card', { rot: 3 });
+  photo(7, W(7, 'Six'), 'photos/c-raphinha-darmian.jpg', 'card', { rot: -3 });
+  photo(7, W(7, 'nuit'), 'photos/c-maillot.jpg', 'card', { rot: 2 });
+
+  // 8 — question
+  photo(8, 0, 'photos/c-yamal-tete.jpg', 'card', { rot: -2, z0: 1.0, z1: 1.12 });
+  add(8, G(rect(120, 520, 840, 140, { stroke: PINK, strokeWidth: 8, fill: 'rgba(0,0,0,.75)', fillStyle: 'solid' }), T(540, 615, 'LA FOLIE DE YAMAL 🔥', { size: 66, fill: PINK, stroke: false })), W(8, 'folie'));
+  add(8, T(540, 790, 'OU', { size: 90, fill: '#fff' }), W(8, 'trois') - .2);
+  add(8, G(rect(120, 860, 840, 140, { stroke: BLUE, strokeWidth: 8, fill: 'rgba(0,0,0,.75)', fillStyle: 'solid' }), T(540, 955, '3 MINUTES DE TROP ⏱', { size: 66, fill: BLUE, stroke: false })), W(8, 'trois'));
+  add(8, T(540, 1330, '👇 dis-le en commentaire', { size: 64, font: 'Kalam' }), W(8, 'commentaire'));
+
+  window.CUES = CUES.sort((a, b) => a.t - b.t);
+}
+
+function render(t) {
+  const L = TL.lines;
+  let idx = 0; L.forEach((l, i) => { if (t >= l.start - 0.15) idx = i; });
+  const ln = L[idx], lt = t - ln.start, speaking = t >= ln.start && t <= ln.end, dur = ln.end - ln.start + .3;
+  document.getElementById('progress').style.width = `${(1036 * clamp(t / TL.total)).toFixed(1)}px`;
+  let punch = 1; for (const p of PUNCH) { const d = t - p; if (d >= 0 && d < .2) punch += .02 * (1 - d / .2); }
+  HUD.setAttribute('transform', `translate(540 900) scale(${punch}) translate(-540 -900)`);
+  for (const it of ITEMS) {
+    const st = t - S(it.scene) - it.at, gone = it.until !== null && lt >= it.until;
+    if (idx !== it.scene || st < 0 || gone) { it.node.style.display = 'none'; continue; }
+    it.node.style.display = ''; it.node.style.transform = `scale(${Math.max(easeBack(st / .32), .01)})`; it.node.style.opacity = clamp(st / .1);
+  }
+  if (idx === 5 && DYN.clock) { const left = Math.max(0, 180 - Math.floor(lt / Math.max(.1, W(5, 'Acerbi')) * 170)); DYN.clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; DYN.clock.setAttribute('fill', left < 60 ? '#ff6b6b' : '#fff'); }
+  // photo: the latest one started in this scene
+  let ph = null; for (const p of PHOTOS) if (p.scene === idx && lt >= p.at) ph = p;
+  const full = document.getElementById('full'), card = document.getElementById('card');
+  if (ph && ph.mode === 'none') ph = null;
+  full.style.display = ph && ph.mode === 'full' ? 'block' : 'none'; card.style.display = ph && ph.mode === 'card' ? 'block' : 'none';
+  let pending = null;
+  if (ph) {
+    const img = document.getElementById(ph.mode === 'full' ? 'fimg' : 'cimg');
+    const st = lt - ph.at, k = clamp(st / Math.max(1, dur - ph.at));
+    if (img.dataset.want !== ph.src) { img.dataset.want = ph.src; img.setAttribute('src', ph.src); pending = img.decode().catch(() => {}); }
+    img.style.transform = `translate(${lerp(ph.x0, ph.x1, k)}px,0) scale(${lerp(ph.z0, ph.z1, k)})`;
+    img.style.filter = `brightness(${ph.dim + Math.max(0, 1 - st / .1) * .9}) contrast(1.08) saturate(1.1)`;
+    if (ph.mode === 'card') { const e = easeBack(st / .4); card.style.transform = `rotate(${ph.rot}deg) scale(${.7 + .3 * e})`; card.style.opacity = clamp(st / .15); }
+  }
+  // lower-third tag
+  let tg = null; for (const x of TAGS) if (x.scene === idx && lt >= x.at && (x.until === undefined || lt < x.until)) tg = x;
+  const tagEl = document.getElementById('tag'); tagEl.style.display = tg ? 'flex' : 'none';
+  if (tg) { document.getElementById('tagMin').textContent = tg.min; document.getElementById('tagNm').textContent = tg.nm; tagEl.style.setProperty('--c', tg.col);
+    const st = lt - tg.at; tagEl.style.transform = `translateX(${(1 - easeOut(st / .3)) * -700}px)`; }
+  // mini scoreboard + goal flash
+  let s = null; for (const e of EV) if (t >= e.t) s = e;
+  const sb = document.getElementById('sb'); sb.style.display = idx >= 1 && idx <= 6 && s ? 'flex' : 'none';
+  if (s) { document.getElementById('sbSc').textContent = `${s.b} – ${s.i}`; document.getElementById('sbMn').textContent = s.mn; }
+  let lg = null; for (const e of EV) if (e.side && t >= e.t) lg = e;
+  const gd = lg ? t - lg.t : 9, fl = document.getElementById('flashc');
+  fl.style.background = lg && lg.side === 'b' ? '#c2185b' : '#1e88e5'; fl.style.opacity = gd < .5 ? (.4 * (1 - gd / .5)).toFixed(3) : 0;
+  sb.style.transform = `translateX(-50%) scale(${gd < .45 ? 1 + .1 * Math.sin(Math.PI * gd / .45) : 1})`;
+  // captions
+  const ws = words(idx), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const pp = clamp(lt / (ln.end - ln.start)) * sum; let acc = 0, cur = ws.length - 1;
+  for (let i = 0; i < ws.length; i++) { acc += wt[i]; if (pp < acc) { cur = i; break; } }
+  const c0 = Math.floor(cur / 2) * 2, cap = document.getElementById('caption');
+  cap.innerHTML = ws.slice(c0, c0 + 2).map((w, i) => `<span class="${c0 + i === cur && speaking ? 'on' : ''}">${w.toUpperCase()}</span>`).join(' ');
+  cap.style.opacity = (t < ln.start - .15 || t > ln.end + .25) ? 0 : 1;
+  return pending;
+}
+window.init = async tl => { TL = tl; await document.fonts.ready; build(); return window.CUES; };
+window.render = render;
+</script>
+</body>
+</html>
