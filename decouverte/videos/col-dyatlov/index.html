@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  body { position: relative; font-family: 'Bebas Neue', 'Noto Color Emoji', sans-serif; }
+  #full { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  #full img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.6) 100%); }
+  #grade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 25%, rgba(0,0,0,0) 65%, rgba(0,0,0,.75)); }
+  #grain { position: absolute; inset: -50px; background: url(photos/grain.png); opacity: .08; mix-blend-mode: overlay; }
+  #flash { position: absolute; inset: 0; opacity: 0; }
+  #txt { position: absolute; inset: 0; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; color: #eee; display: none; transform-origin: 50% 50%; letter-spacing: 3px;
+       text-shadow: 0 0 30px rgba(0,0,0,.9), 0 4px 12px rgba(0,0,0,.9); }
+  .tw { font-family: 'Special Elite', monospace; letter-spacing: 1px; }
+  .stamp { display: inline-block; border: 8px solid #c1121f; color: #e5383b; padding: 6px 30px 0; transform: rotate(-8deg); }
+  .redact { background: #e9e4d8; color: #111; padding: 0 18px; }
+  #file { position: absolute; top: 70px; left: 60px; font-family: 'Special Elite', monospace; font-size: 34px; color: #d8d2c2; opacity: .85; }
+  #rec { position: absolute; top: 72px; right: 60px; font-family: 'Special Elite', monospace; font-size: 30px; color: #e5383b; }
+  #credit { position: absolute; left: 40px; bottom: 60px; font-family: 'Special Elite'; font-size: 22px; color: rgba(255,255,255,.6); }
+  #caption { position: absolute; top: 1490px; left: 50px; right: 50px; text-align: center; font-size: 92px; line-height: 1.1; letter-spacing: 2px;
+             color: #f2efe8; text-shadow: 0 0 22px #000, 0 4px 10px #000, 0 0 4px #000; }
+  #caption span { display: inline-block; margin: 0 12px; }
+  #caption span.on { color: #ff4d3d; }
+  #bar { position: absolute; left: 60px; right: 60px; top: 130px; height: 4px; background: rgba(255,255,255,.15); }
+  #bar i { display: block; height: 100%; background: #c1121f; }
+</style>
+</head>
+<body>
+<div id="full"><img id="fimg" alt=""></div>
+<div id="grade"></div><div id="vig"></div><div id="grain"></div><div id="flash"></div>
+<div id="txt"></div>
+<div id="file">DOSSIER #02 — COL DYATLOV</div><div id="rec">● REC</div>
+<div id="bar"><i id="bari"></i></div>
+<div id="credit"></div>
+<div id="caption"></div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+let TL; const TEXTS = [], PHOTOS = [], CUES = [];
+const S = i => TL.lines[i].start;
+function words(i) { return TL.lines[i].text.replace(/…/g, ' ').split(/\s+/).filter(w => w && !/^[:;!?,.]$/.test(w)); }
+function W(i, needle) {
+  const ws = words(i), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const d = TL.lines[i].end - TL.lines[i].start; let acc = 0;
+  for (let k = 0; k < ws.length; k++) { if (ws[k].toLowerCase().includes(needle.toLowerCase())) return d * acc / sum; acc += wt[k]; }
+  console.warn('word not found', i, needle); return 0;
+}
+// kind: 'fade' (slow fade-in), 'type' (typewriter), 'slam' (stamp)
+function txt(scene, at, y, html, size, color = '#eee', kind = 'fade', cls = '') {
+  const el = document.createElement('div'); el.className = 't ' + cls; el.style.top = y + 'px'; el.style.fontSize = size + 'px'; el.style.color = color;
+  el.innerHTML = html; el.dataset.full = html.replace(/<br>/g, '\n').replace(/<[^>]+>/g, ''); if (kind === 'type') el.style.whiteSpace = 'pre-line'; document.getElementById('txt').appendChild(el); TEXTS.push({ el, scene, at, kind, html });
+  if (kind === 'type') CUES.push({ t: S(scene) + at, fx: 'typewriter' });
+  if (kind === 'slam') CUES.push({ t: S(scene) + at, fx: 'boom' });
+}
+const CR = new Proxy({ 'real-tente': 'Photo réelle des secours, 26 février 1959 — domaine public', 'real-radio': 'Archive réelle : dossier pénal, mai 1959 — domaine public',
+  'real-dossier': 'Archive réelle : couverture du dossier d\'enquête, 1959 — domaine public', 'real-cloture': 'Archive réelle : décision de clôture, 28 mai 1959 — domaine public' },
+  { get: (o, k) => o[k] || (String(k).startsWith('ia-') ? 'illustration générée par IA (photo d\'archive reconstituée)' : '') });
+// photo: dim = brightness, gray = desaturation 0..1, pos = focal point; reveal = brightness ramps up from black
+function photo(scene, at, id, o = {}) { PHOTOS.push(Object.assign({ scene, at, src: id ? `photos/${id}.jpg` : null, credit: CR[id] || '', z0: 1.08, z1: 1.0, x0: 0, x1: 0, dim: .55, gray: .35, pos: '50% 45%' }, o)); }
+
+function build() {
+  CUES.push({ t: .05, fx: 'boom' });
+  TL.lines.forEach((l, i) => { if (i) CUES.push({ t: l.start - .35, fx: 'whoosh' }); });
+  // 0 — nine hikers, none come back
+  photo(0, 0, 'ia-tente-loin', { z0: 1.25, z1: 1.05, dim: .6, gray: 1, pos: '22% 60%' });
+  txt(0, .1, 470, 'FÉVRIER 1959 — OURAL, URSS', 46, '#d8d2c2', 'type', 'tw');
+  txt(0, W(0, 'Neuf'), 640, '9 RANDONNEURS', 140, '#e9e4d8');
+  txt(0, W(0, 'Aucun'), 860, '<span class="stamp">0 SURVIVANT</span>', 100, '#e5383b', 'slam');
+  // 1 — tent cut from inside
+  photo(1, 0, 'real-tente', { z0: 1.0, z1: 1.18, dim: .65, gray: 1, pos: '58% 55%' });
+  txt(1, W(1, 'découpée'), 520, 'DÉCOUPÉE', 150, '#e9e4d8');
+  txt(1, W(1, 'intérieur'), 720, '<span class="stamp">DE L\'INTÉRIEUR</span>', 90, '#e5383b', 'slam');
+  // 2 — footprints, barefoot, -30
+  photo(2, 0, 'ia-traces', { z0: 1.15, z1: 1.0, dim: .6, gray: 1, x0: 0, x1: 0 });
+  txt(2, W(2, 'pieds'), 520, 'PIEDS NUS', 140, '#e9e4d8');
+  txt(2, W(2, 'moins'), 720, '−30°C', 190, '#9ad1ff', 'slam');
+  [2.4, 3.0, 3.6].forEach(d => CUES.push({ t: S(2) + d, fx: 'heartbeat' }));
+  // 3 — the cedar and the fire
+  photo(3, 0, 'ia-cedre', { z0: 1.0, z1: 1.15, dim: .6, gray: 1 });
+  txt(3, W(3, 'habillés'), 500, 'À PEINE HABILLÉS', 100, '#e9e4d8');
+  txt(3, W(3, 'feu'), 1000, '🔥 un petit feu, éteint', 56, '#d8d2c2', 'type', 'tw');
+  // 4 — spring, fractures
+  photo(4, 0, 'ia-ravin', { z0: 1.2, z1: 1.0, dim: .55, gray: 1 });
+  txt(4, W(4, 'printemps'), 470, 'MAI 1959', 56, '#d8d2c2', 'type', 'tw');
+  txt(4, W(4, 'Côtes'), 600, 'CÔTES BRISÉES', 120, '#e9e4d8');
+  txt(4, W(4, 'crâne'), 760, 'CRÂNE FRACTURÉ', 120, '#ff4d3d', 'slam');
+  // 5 — tongue + radioactivity (real radiology order in the background)
+  photo(5, 0, 'real-radio', { z0: 1.05, z1: 1.2, dim: .17, gray: 1, pos: '50% 35%' });
+  txt(5, .1, 520, 'RAPPORT D\'AUTOPSIE', 54, '#d8d2c2', 'type', 'tw');
+  txt(5, W(5, 'langue'), 700, '<span class="redact">LANGUE : ABSENTE</span>', 90, '#111', 'slam');
+  txt(5, W(5, 'radioactivité'), 920, '☢ RADIOACTIVITÉ', 120, '#f2e94e');
+  // 6 — the Dead Mountain
+  photo(6, 0, 'ia-sommet', { z0: 1.0, z1: 1.2, dim: .55, gray: 1 });
+  txt(6, W(6, 'Mansi'), 470, 'KHOLAT SYAKHL', 56, '#d8d2c2', 'type', 'tw');
+  txt(6, W(6, 'Morte'), 640, 'LA MONTAGNE<br>MORTE', 160, '#e9e4d8', 'slam');
+  // 7 — sixty years of theories (real case-file cover)
+  photo(7, 0, 'real-dossier', { z0: 1.0, z1: 1.15, dim: .2, gray: 1 });
+  txt(7, .1, 420, '60 ANS DE THÉORIES', 100, '#e9e4d8');
+  txt(7, W(7, 'attaque'), 620, '▸ une attaque ?', 64, '#d8d2c2', 'type', 'tw');
+  txt(7, W(7, 'militaire'), 740, '▸ un essai militaire secret ?', 64, '#d8d2c2', 'type', 'tw');
+  txt(7, W(7, 'extraterrestres'), 860, '▸ des extraterrestres ?', 64, '#9dffb0', 'type', 'tw');
+  // 8 — official answer: avalanche
+  photo(8, 0, 'ia-avalanche', { z0: 1.0, z1: 1.2, dim: .65, gray: 1 });
+  txt(8, W(8, '2019'), 470, 'ENQUÊTE ROUVERTE — 2019', 50, '#d8d2c2', 'type', 'tw');
+  txt(8, W(8, 'avalanche'), 640, '<span class="stamp" style="border-color:#9ad1ff;color:#9ad1ff">AVALANCHE</span>', 110, '#9ad1ff', 'slam');
+  // 9 — whisper over the real closing decision
+  photo(9, 0, 'real-cloture', { z0: 1.1, z1: 1.25, dim: .15, gray: 1, pos: '50% 30%' });
+  txt(9, W(9, 'question'), 820, 'UNE QUESTION RESTE…', 110, '#e9e4d8');
+  // 10 — the question (callback to the opening tent)
+  photo(10, 0, 'ia-tente-loin', { z0: 1.0, z1: 1.2, dim: .3, gray: 1, pos: '22% 60%' });
+  txt(10, W(10, 'fuir'), 480, 'POURQUOI FUIR', 130, '#e9e4d8');
+  txt(10, W(10, 'nus'), 640, 'PRESQUE NUS', 130, '#e9e4d8');
+  txt(10, W(10, 'trente'), 820, 'PAR −30°C ?', 150, '#9ad1ff');
+  txt(10, W(10, 'avalanche'), 1080, '<span class="stamp">TU Y CROIS ?</span>', 100, '#e5383b', 'slam');
+  window.CUES = CUES.sort((a, b) => a.t - b.t);
+}
+
+function render(t) {
+  const L = TL.lines, f = Math.round(t * 30);
+  let idx = 0; L.forEach((l, i) => { if (t >= l.start - 0.25) idx = i; });
+  const ln = L[idx], lt = t - ln.start, speaking = t >= ln.start && t <= ln.end, dur = ln.end - ln.start + .8;
+  document.getElementById('bari').style.width = (100 * clamp(t / TL.total)) + '%';
+  document.getElementById('rec').style.opacity = (Math.floor(t * 1.5) % 2) ? .25 : 1;
+  document.getElementById('grain').style.transform = `translate(${Math.floor(rnd(f) * 50) - 25}px, ${Math.floor(rnd(f + 9) * 50) - 25}px)`;
+  // texts
+  for (const x of TEXTS) {
+    const st = t - S(x.scene) - x.at;
+    if (idx !== x.scene || st < 0) { x.el.style.display = 'none'; continue; }
+    x.el.style.display = 'block';
+    if (x.kind === 'type') { const s = [...x.el.dataset.full], n = Math.ceil(s.length * clamp(st / (s.length * .045))); x.el.textContent = s.slice(0, n).join('') + (n < s.length && f % 8 < 4 ? '▌' : ''); x.el.style.opacity = 1; x.el.style.transform = ''; }
+    else if (x.kind === 'slam') { const k = clamp(st / .18); x.el.style.opacity = k; x.el.style.transform = `scale(${lerp(1.8, 1, easeOut(k))})`; }
+    else { x.el.style.opacity = easeOut(st / .7); x.el.style.transform = `translateY(${(1 - easeOut(st / .7)) * 30}px)`; x.el.style.filter = `blur(${(1 - easeOut(st / .5)) * 8}px)`; }
+  }
+  // photo with flicker, slow push, grading
+  let ph = null; for (const p of PHOTOS) if (p.scene === idx && lt >= p.at) ph = p;
+  const img = document.getElementById('fimg'), cr = document.getElementById('credit');
+  let pending = null;
+  if (ph && ph.src) {
+    img.style.display = 'block';
+    if (img.dataset.want !== ph.src) { img.dataset.want = ph.src; img.setAttribute('src', ph.src); pending = img.decode().catch(() => {}); }
+    const k = clamp((lt - ph.at) / Math.max(1, dur - ph.at));
+    img.style.objectPosition = ph.pos; img.style.transformOrigin = ph.pos;
+    img.style.transform = `translate(${lerp(ph.x0, ph.x1, k)}px,0) scale(${lerp(ph.z0, ph.z1, k)})`;
+    const fadeIn = ph.reveal ? easeOut((lt - ph.at) / 1.6) : clamp((lt - ph.at + .25) / .5);
+    const flick = rnd(f * 3.3) < .03 ? .8 : 1;
+    img.style.filter = `brightness(${(Math.min(1.05, ph.dim * 1.5) * fadeIn * flick).toFixed(3)}) grayscale(${ph.gray * .5}) contrast(1.15) saturate(${ph.sat || .9})`;
+    cr.textContent = ph.credit;
+  } else { img.style.display = 'none'; cr.textContent = ''; }
+  // red flash on slams
+  let fl = 0; for (const x of TEXTS) if (x.kind === 'slam') { const d = t - S(x.scene) - x.at; if (d >= 0 && d < .35) fl = Math.max(fl, .35 * (1 - d / .35)); }
+  const fe = document.getElementById('flash'); fe.style.background = '#8b0000'; fe.style.opacity = fl.toFixed(3);
+  // captions: 2 words, current word in red
+  const ws = words(idx), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const pp = clamp(lt / (ln.end - ln.start)) * sum; let acc = 0, cur = ws.length - 1;
+  for (let i = 0; i < ws.length; i++) { acc += wt[i]; if (pp < acc) { cur = i; break; } }
+  const c0 = Math.floor(cur / 2) * 2, cap = document.getElementById('caption');
+  cap.innerHTML = ws.slice(c0, c0 + 2).map((w, i) => `<span class="${c0 + i === cur && speaking ? 'on' : ''}">${w.toUpperCase().replace('[WHISPERING]', '')}</span>`).join(' ');
+  cap.style.opacity = (t < ln.start - .1 || t > ln.end + .2) ? 0 : 1;
+  return pending;
+}
+window.init = async tl => { TL = tl; await document.fonts.ready; build(); return window.CUES; };
+window.render = render;
+</script>
+</body>
+</html>
