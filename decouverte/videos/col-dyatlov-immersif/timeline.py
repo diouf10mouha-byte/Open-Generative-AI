@@ -2,17 +2,17 @@
 import json, os, subprocess
 D = os.path.dirname(os.path.abspath(__file__))
 LINES = [
- "Vingt-huit janvier 1959. Oural du Nord. Tu as vingt et un ans… et ton dos te brûle à chaque pas.",
- "Tu ne peux pas continuer. Tu serres la main d'Igor, ton chef. Et tu regardes tes neuf amis s'enfoncer dans la neige.",
- "[whispering] Tu ne le sais pas encore… mais tu viens de leur dire adieu.",
- "Un mois plus tard, le téléphone sonne. Sur le flanc d'une montagne, les secours ont retrouvé la tente de tes amis.",
+ "Vingt-huit janvier 1959. Oural du Nord. Youri Youdine a vingt et un ans… et il est trop malade pour continuer.",
+ "Il serre la main d'Igor, le chef du groupe. Et il regarde ses neuf amis s'enfoncer dans la neige.",
+ "Il ne le sait pas encore… mais il vient de leur dire adieu.",
+ "Un mois plus tard, sur le flanc d'une montagne, les secours retrouvent leur tente.",
  "Elle est vide. Déchirée. Découpée au couteau… de l'intérieur.",
  "Dans la neige, des traces de pas descendent la pente. En chaussettes. Pieds nus. Cette nuit-là, il faisait moins trente.",
- "Sous un grand cèdre, deux de tes amis. En sous-vêtements, près d'un feu éteint. Les branches sont arrachées jusqu'à cinq mètres de haut… comme s'ils avaient grimpé pour voir quelque chose.",
+ "Sous un grand cèdre, deux corps. En sous-vêtements, près d'un feu éteint. Les branches sont arrachées jusqu'à cinq mètres de haut… comme s'ils avaient grimpé pour voir quelque chose.",
  "Au printemps, la neige fond. Dans un ravin, les quatre derniers. Côtes brisées. Crâne fracturé. Et Lioudmila… n'a plus de langue.",
- "On te demande d'identifier leurs affaires. Chaque pull. Chaque gant. Tu les reconnais tous.",
- "Tu passes ta vie à chercher. Une avalanche ? L'armée ? Autre chose ? Personne ne te donne de réponse.",
- "[whispering] En 2013, avant de mourir, tu fais un dernier vœu : pouvoir poser une seule question à Dieu.",
+ "On demande à Youri d'identifier leurs affaires. Chaque pull. Chaque gant. Il les reconnaît tous.",
+ "Il passera sa vie à chercher. Une avalanche ? L'armée ? Autre chose ? Personne ne lui donnera de réponse.",
+ "[whispering] En 2013, avant de mourir, il confie son dernier vœu : pouvoir poser une seule question à Dieu.",
  "Qu'est-il vraiment arrivé à mes amis, cette nuit-là ? … Et toi, tu as une idée ?",
 ]
 GAP, LEAD = 0.55, 0.6

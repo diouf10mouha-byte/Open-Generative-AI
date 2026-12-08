@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 
-const DIR = __dirname, FPS = 30, OUT = 'col-dyatlov-immersif.mp4';
+const DIR = __dirname, FPS = 30, OUT = 'col-dyatlov-recit.mp4';
 const only = process.argv[2]; // optional: comma-separated times -> preview stills
 
 (async () => {

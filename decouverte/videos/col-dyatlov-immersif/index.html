@@ -35,9 +35,9 @@
 <div id="full"><img id="fimg" alt=""></div>
 <div id="grade"></div><div id="vig"></div><div id="grain"></div><div id="flash"></div>
 <div id="txt"></div>
-<div id="file">DOSSIER #02 — COL DYATLOV · POV</div><div id="rec">● REC</div>
+<div id="file">DOSSIER #02 — COL DYATLOV</div><div id="rec">● REC</div>
 <div id="bar"><i id="bari"></i></div>
-<div id="credit"></div><div id="recon">RÉCIT IMMERSIF · FAITS RÉELS</div>
+<div id="credit"></div><div id="recon">HISTOIRE VRAIE</div>
 <div id="caption"></div>
 <script>
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -70,25 +70,24 @@ function build() {
   CUES.push({ t: .05, fx: 'boom' });
   TL.lines.forEach((l, i) => { if (i) CUES.push({ t: l.start - .35, fx: 'whoosh' }); });
   const hb = (i, ds) => ds.forEach(d => CUES.push({ t: S(i) + d, fx: 'heartbeat' }));
-  // 0 — you are Yuri, 21, your back burns
+  // 0 — Yuri, 21, too sick to go on
   photo(0, 0, 'ia-sommet', { z0: 1.25, z1: 1.05, dim: .4, gray: 1 });
   txt(0, .1, 430, '28.01.1959 — OURAL DU NORD', 48, '#d8d2c2', 'type', 'tw');
-  txt(0, W(0, 'vingt'), 600, 'TU AS 21 ANS', 150, '#e9e4d8');
-  txt(0, W(0, 'vingt') + .6, 850, 'TU ES <b style="color:#ff4d3d">YOURI YOUDINE</b><br>LE 10<sup>e</sup> RANDONNEUR', 50, '#d8d2c2', 'type', 'tw');
+  txt(0, W(0, 'Youri'), 600, 'YOURI YOUDINE', 140, '#e9e4d8');
+  txt(0, W(0, 'vingt'), 780, '21 ANS — LE 10<sup>e</sup> RANDONNEUR', 54, '#d8d2c2', 'fade', 'tw');
+  txt(0, W(0, 'malade'), 900, '<span class="stamp">TROP MALADE</span>', 90, '#e5383b', 'slam');
   // 1 — handshake, nine friends walk away
   photo(1, 0, 'ia-pov-depart', { z0: 1.0, z1: 1.22, dim: .45, gray: 1 });
   txt(1, W(1, 'Igor'), 470, 'IGOR DIATLOV — 23 ANS — CHEF', 46, '#d8d2c2', 'type', 'tw');
   txt(1, W(1, 'neuf'), 620, '9 AMIS', 170, '#e9e4d8');
-  // 2 — whisper: you just said goodbye
+  // 2 — he just said goodbye
   photo(2, 0, 'ia-pov-depart', { z0: 1.22, z1: 1.4, dim: .35, gray: 1 });
-  txt(2, W(2, 'viens'), 640, 'TU VIENS DE LEUR DIRE', 70, '#d8d2c2');
+  txt(2, W(2, 'vient'), 640, 'IL VIENT DE LEUR DIRE', 70, '#d8d2c2');
   txt(2, W(2, 'adieu'), 760, '<span class="stamp">ADIEU</span>', 130, '#e5383b', 'slam');
-  hb(2, [.3, .95, 1.6]);
-  // 3 — the phone rings
-  photo(3, 0, 'ia-telephone', { z0: 1.15, z1: 1.0, dim: .6, gray: 1 });
-  txt(3, .1, 430, '26.02.1959 — 1 MOIS PLUS TARD', 48, '#d8d2c2', 'type', 'tw');
-  txt(3, W(3, 'sonne'), 600, '☎ DRRRING', 120, '#e9e4d8', 'slam');
-  txt(3, W(3, 'tente'), 820, 'LEUR TENTE<br>EST RETROUVÉE', 100, '#e9e4d8');
+  // 3 — the tent is found
+  photo(3, 0, 'ia-tente-loin', { z0: 1.2, z1: 1.0, dim: .5, gray: 1, pos: '22% 60%' });
+  txt(3, .1, 430, '26.02.1959 — KHOLAT SYAKHL', 48, '#d8d2c2', 'type', 'tw');
+  txt(3, W(3, 'tente'), 620, 'LA TENTE<br>EST RETROUVÉE', 120, '#e9e4d8');
   // 4 — empty, cut from inside (real search photo)
   photo(4, 0, 'real-tente', { z0: 1.0, z1: 1.2, dim: .65, gray: 1, pos: '58% 55%' });
   txt(4, W(4, 'vide'), 500, 'VIDE', 170, '#e9e4d8');
@@ -114,9 +113,8 @@ function build() {
   // 8 — identifying belongings
   photo(8, 0, 'ia-affaires', { z0: 1.0, z1: 1.18, dim: .6, gray: 1 });
   txt(8, .1, 1250, 'PROCÈS-VERBAL D\'IDENTIFICATION', 46, '#d8d2c2', 'type', 'tw');
-  txt(8, W(8, 'reconnais'), 640, 'TU LES RECONNAIS<br>TOUS', 130, '#e9e4d8', 'slam');
-  hb(8, [2.2, 3.2, 4.2]);
-  // 9 — a lifetime of searching (real case-file cover)
+  txt(8, W(8, 'reconnaît'), 640, 'IL LES RECONNAÎT<br>TOUS', 130, '#e9e4d8', 'slam');
+    // 9 — a lifetime of searching (real case-file cover)
   photo(9, 0, 'real-dossier', { z0: 1.0, z1: 1.15, dim: .2, gray: 1 });
   txt(9, W(9, 'avalanche'), 520, '▸ une avalanche ?', 66, '#d8d2c2', 'type', 'tw');
   txt(9, W(9, 'armée'), 640, '▸ l\'armée ?', 66, '#d8d2c2', 'type', 'tw');
@@ -128,7 +126,7 @@ function build() {
   txt(10, W(10, 'dernier'), 660, 'UN DERNIER VŒU', 120, '#e9e4d8');
   txt(10, W(10, 'question'), 840, 'UNE SEULE QUESTION', 90, '#e9e4d8');
   // 11 — the question (callback to the tent)
-  photo(11, 0, 'ia-tente-loin', { z0: 1.0, z1: 1.2, dim: .35, gray: 1, pos: '22% 60%' });
+  photo(11, 0, 'real-tente', { z0: 1.2, z1: 1.35, dim: .3, gray: 1, pos: '58% 55%' });
   txt(11, .1, 430, '« QU\'EST-IL VRAIMENT ARRIVÉ<br>À MES AMIS, CETTE NUIT-LÀ ? »', 50, '#e9e4d8', 'type', 'tw');
   txt(11, W(11, 'toi'), 760, '<span class="stamp">ET TOI ?</span>', 120, '#e5383b', 'slam');
   txt(11, W(11, 'toi') + .5, 1000, 'Youri Youdine (1937–2013), seul survivant du groupe Diatlov', 34, '#d8d2c2', 'fade', 'tw');

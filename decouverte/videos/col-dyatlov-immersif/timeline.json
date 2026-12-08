@@ -1,65 +1,65 @@
 {
- "total": 84.22,
+ "total": 83.35,
  "lines": [
   {
-   "text": "Vingt-huit janvier 1959. Oural du Nord. Tu as vingt et un ans… et ton dos te brûle à chaque pas.",
+   "text": "Vingt-huit janvier 1959. Oural du Nord. Youri Youdine a vingt et un ans… et il est trop malade pour continuer.",
    "start": 0.6,
-   "end": 7.618
+   "end": 8.277
   },
   {
-   "text": "Tu ne peux pas continuer. Tu serres la main d'Igor, ton chef. Et tu regardes tes neuf amis s'enfoncer dans la neige.",
-   "start": 8.168,
-   "end": 14.635
+   "text": "Il serre la main d'Igor, le chef du groupe. Et il regarde ses neuf amis s'enfoncer dans la neige.",
+   "start": 8.827,
+   "end": 14.011
   },
   {
-   "text": "[whispering] Tu ne le sais pas encore… mais tu viens de leur dire adieu.",
-   "start": 15.185,
-   "end": 18.164
+   "text": "Il ne le sait pas encore… mais il vient de leur dire adieu.",
+   "start": 14.561,
+   "end": 18.166
   },
   {
-   "text": "Un mois plus tard, le téléphone sonne. Sur le flanc d'une montagne, les secours ont retrouvé la tente de tes amis.",
-   "start": 18.714,
-   "end": 24.615
+   "text": "Un mois plus tard, sur le flanc d'une montagne, les secours retrouvent leur tente.",
+   "start": 18.716,
+   "end": 22.922
   },
   {
    "text": "Elle est vide. Déchirée. Découpée au couteau… de l'intérieur.",
-   "start": 25.165,
-   "end": 29.624
+   "start": 23.472,
+   "end": 27.931
   },
   {
    "text": "Dans la neige, des traces de pas descendent la pente. En chaussettes. Pieds nus. Cette nuit-là, il faisait moins trente.",
-   "start": 30.174,
-   "end": 37.679
+   "start": 28.481,
+   "end": 35.986
   },
   {
-   "text": "Sous un grand cèdre, deux de tes amis. En sous-vêtements, près d'un feu éteint. Les branches sont arrachées jusqu'à cinq mètres de haut… comme s'ils avaient grimpé pour voir quelque chose.",
-   "start": 38.229,
-   "end": 48.635
+   "text": "Sous un grand cèdre, deux corps. En sous-vêtements, près d'un feu éteint. Les branches sont arrachées jusqu'à cinq mètres de haut… comme s'ils avaient grimpé pour voir quelque chose.",
+   "start": 36.536,
+   "end": 46.585
   },
   {
    "text": "Au printemps, la neige fond. Dans un ravin, les quatre derniers. Côtes brisées. Crâne fracturé. Et Lioudmila… n'a plus de langue.",
-   "start": 49.185,
-   "end": 58.932
+   "start": 47.135,
+   "end": 56.882
   },
   {
-   "text": "On te demande d'identifier leurs affaires. Chaque pull. Chaque gant. Tu les reconnais tous.",
-   "start": 59.482,
-   "end": 64.552
+   "text": "On demande à Youri d'identifier leurs affaires. Chaque pull. Chaque gant. Il les reconnaît tous.",
+   "start": 57.432,
+   "end": 63.021
   },
   {
-   "text": "Tu passes ta vie à chercher. Une avalanche ? L'armée ? Autre chose ? Personne ne te donne de réponse.",
-   "start": 65.102,
-   "end": 71.379
+   "text": "Il passera sa vie à chercher. Une avalanche ? L'armée ? Autre chose ? Personne ne lui donnera de réponse.",
+   "start": 63.571,
+   "end": 69.924
   },
   {
-   "text": "[whispering] En 2013, avant de mourir, tu fais un dernier vœu : pouvoir poser une seule question à Dieu.",
-   "start": 71.929,
-   "end": 77.77
+   "text": "[whispering] En 2013, avant de mourir, il confie son dernier vœu : pouvoir poser une seule question à Dieu.",
+   "start": 70.474,
+   "end": 76.899
   },
   {
    "text": "Qu'est-il vraiment arrivé à mes amis, cette nuit-là ? … Et toi, tu as une idée ?",
-   "start": 78.32,
-   "end": 82.87
+   "start": 77.449,
+   "end": 81.998
   }
  ]
 }
