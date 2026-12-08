@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  body { position: relative; font-family: 'Bebas Neue', 'Noto Color Emoji', sans-serif; }
+  #full { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  #full img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.6) 100%); }
+  #grade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 25%, rgba(0,0,0,0) 65%, rgba(0,0,0,.75)); }
+  #grain { position: absolute; inset: -50px; background: url(photos/grain.png); opacity: .08; mix-blend-mode: overlay; }
+  #flash { position: absolute; inset: 0; opacity: 0; }
+  #txt { position: absolute; inset: 0; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; color: #eee; display: none; transform-origin: 50% 50%; letter-spacing: 3px;
+       text-shadow: 0 0 30px rgba(0,0,0,.9), 0 4px 12px rgba(0,0,0,.9); }
+  .tw { font-family: 'Special Elite', monospace; letter-spacing: 1px; }
+  .stamp { display: inline-block; border: 8px solid #c1121f; color: #e5383b; padding: 6px 30px 0; transform: rotate(-8deg); }
+  .redact { background: #e9e4d8; color: #111; padding: 0 18px; }
+  #file { position: absolute; top: 70px; left: 60px; font-family: 'Special Elite', monospace; font-size: 34px; color: #d8d2c2; opacity: .85; }
+  #rec { position: absolute; top: 72px; right: 60px; font-family: 'Special Elite', monospace; font-size: 30px; color: #e5383b; }
+  #credit { position: absolute; left: 40px; bottom: 60px; font-family: 'Special Elite'; font-size: 22px; color: rgba(255,255,255,.6); }
+  #caption { position: absolute; top: 1490px; left: 50px; right: 50px; text-align: center; font-size: 92px; line-height: 1.1; letter-spacing: 2px;
+             color: #f2efe8; text-shadow: 0 0 22px #000, 0 4px 10px #000, 0 0 4px #000; }
+  #caption span { display: inline-block; margin: 0 12px; }
+  #caption span.on { color: #ff4d3d; }
+  #recon { position: absolute; top: 150px; left: 60px; font-family: 'Special Elite'; font-size: 24px; color: rgba(255,255,255,.55); letter-spacing: 2px; }
+  #bar { position: absolute; left: 60px; right: 60px; top: 130px; height: 4px; background: rgba(255,255,255,.15); }
+  #bar i { display: block; height: 100%; background: #c1121f; }
+</style>
+</head>
+<body>
+<div id="full"><img id="fimg" alt=""></div>
+<div id="grade"></div><div id="vig"></div><div id="grain"></div><div id="flash"></div>
+<div id="txt"></div>
+<div id="file">DOSSIER #02 — COL DYATLOV · POV</div><div id="rec">● REC</div>
+<div id="bar"><i id="bari"></i></div>
+<div id="credit"></div><div id="recon">RÉCIT IMMERSIF · FAITS RÉELS</div>
+<div id="caption"></div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+let TL; const TEXTS = [], PHOTOS = [], CUES = [];
+const S = i => TL.lines[i].start;
+function words(i) { return TL.lines[i].text.replace(/…/g, ' ').split(/\s+/).filter(w => w && w !== '[whispering]' && !/^[:;!?,.]$/.test(w)); }
+function W(i, needle) {
+  const ws = words(i), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const d = TL.lines[i].end - TL.lines[i].start; let acc = 0;
+  for (let k = 0; k < ws.length; k++) { if (ws[k].toLowerCase().includes(needle.toLowerCase())) return d * acc / sum; acc += wt[k]; }
+  console.warn('word not found', i, needle); return 0;
+}
+// kind: 'fade' (slow fade-in), 'type' (typewriter), 'slam' (stamp)
+function txt(scene, at, y, html, size, color = '#eee', kind = 'fade', cls = '') {
+  const el = document.createElement('div'); el.className = 't ' + cls; el.style.top = y + 'px'; el.style.fontSize = size + 'px'; el.style.color = color;
+  el.innerHTML = html; el.dataset.full = html.replace(/<br>/g, '\n').replace(/<[^>]+>/g, ''); if (kind === 'type') el.style.whiteSpace = 'pre-line'; document.getElementById('txt').appendChild(el); TEXTS.push({ el, scene, at, kind, html });
+  if (kind === 'type') CUES.push({ t: S(scene) + at, fx: 'typewriter' });
+  if (kind === 'slam') CUES.push({ t: S(scene) + at, fx: 'boom' });
+}
+const CR = new Proxy({ 'real-tente': 'Photo réelle des secours, 26 février 1959 — domaine public', 'real-radio': 'Archive réelle : dossier pénal, mai 1959 — domaine public',
+  'real-dossier': 'Archive réelle : couverture du dossier d\'enquête, 1959 — domaine public', 'real-cloture': 'Archive réelle : décision de clôture, 28 mai 1959 — domaine public' },
+  { get: (o, k) => o[k] || (String(k).startsWith('ia-') ? 'illustration générée par IA (photo d\'archive reconstituée)' : '') });
+// photo: dim = brightness, gray = desaturation 0..1, pos = focal point; reveal = brightness ramps up from black
+function photo(scene, at, id, o = {}) { PHOTOS.push(Object.assign({ scene, at, src: id ? `photos/${id}.jpg` : null, credit: CR[id] || '', z0: 1.08, z1: 1.0, x0: 0, x1: 0, dim: .55, gray: .35, pos: '50% 45%' }, o)); }
+
+function build() {
+  CUES.push({ t: .05, fx: 'boom' });
+  TL.lines.forEach((l, i) => { if (i) CUES.push({ t: l.start - .35, fx: 'whoosh' }); });
+  const hb = (i, ds) => ds.forEach(d => CUES.push({ t: S(i) + d, fx: 'heartbeat' }));
+  // 0 — you are Yuri, 21, your back burns
+  photo(0, 0, 'ia-sommet', { z0: 1.25, z1: 1.05, dim: .4, gray: 1 });
+  txt(0, .1, 430, '28.01.1959 — OURAL DU NORD', 48, '#d8d2c2', 'type', 'tw');
+  txt(0, W(0, 'vingt'), 600, 'TU AS 21 ANS', 150, '#e9e4d8');
+  txt(0, W(0, 'vingt') + .6, 850, 'TU ES <b style="color:#ff4d3d">YOURI YOUDINE</b><br>LE 10<sup>e</sup> RANDONNEUR', 50, '#d8d2c2', 'type', 'tw');
+  // 1 — handshake, nine friends walk away
+  photo(1, 0, 'ia-pov-depart', { z0: 1.0, z1: 1.22, dim: .45, gray: 1 });
+  txt(1, W(1, 'Igor'), 470, 'IGOR DIATLOV — 23 ANS — CHEF', 46, '#d8d2c2', 'type', 'tw');
+  txt(1, W(1, 'neuf'), 620, '9 AMIS', 170, '#e9e4d8');
+  // 2 — whisper: you just said goodbye
+  photo(2, 0, 'ia-pov-depart', { z0: 1.22, z1: 1.4, dim: .35, gray: 1 });
+  txt(2, W(2, 'viens'), 640, 'TU VIENS DE LEUR DIRE', 70, '#d8d2c2');
+  txt(2, W(2, 'adieu'), 760, '<span class="stamp">ADIEU</span>', 130, '#e5383b', 'slam');
+  hb(2, [.3, .95, 1.6]);
+  // 3 — the phone rings
+  photo(3, 0, 'ia-telephone', { z0: 1.15, z1: 1.0, dim: .6, gray: 1 });
+  txt(3, .1, 430, '26.02.1959 — 1 MOIS PLUS TARD', 48, '#d8d2c2', 'type', 'tw');
+  txt(3, W(3, 'sonne'), 600, '☎ DRRRING', 120, '#e9e4d8', 'slam');
+  txt(3, W(3, 'tente'), 820, 'LEUR TENTE<br>EST RETROUVÉE', 100, '#e9e4d8');
+  // 4 — empty, cut from inside (real search photo)
+  photo(4, 0, 'real-tente', { z0: 1.0, z1: 1.2, dim: .65, gray: 1, pos: '58% 55%' });
+  txt(4, W(4, 'vide'), 500, 'VIDE', 170, '#e9e4d8');
+  txt(4, W(4, 'Découpée'), 690, 'DÉCOUPÉE AU COUTEAU', 80, '#e9e4d8');
+  txt(4, W(4, 'intérieur'), 820, '<span class="stamp">DE L\'INTÉRIEUR</span>', 90, '#e5383b', 'slam');
+  // 5 — footprints, -30
+  photo(5, 0, 'ia-traces', { z0: 1.15, z1: 1.0, dim: .42, gray: 1 });
+  txt(5, W(5, 'chaussettes'), 520, 'EN CHAUSSETTES', 110, '#e9e4d8');
+  txt(5, W(5, 'Pieds'), 660, 'PIEDS NUS', 140, '#e9e4d8');
+  txt(5, W(5, 'moins'), 860, '−30°C', 190, '#9ad1ff', 'slam');
+  hb(5, [3.3, 3.9, 4.5]);
+  // 6 — the cedar
+  photo(6, 0, 'ia-cedre', { z0: 1.0, z1: 1.18, dim: .6, gray: 1 });
+  txt(6, W(6, 'sous-vêtements'), 470, 'EN SOUS-VÊTEMENTS', 96, '#e9e4d8');
+  txt(6, W(6, 'arrachées'), 640, 'BRANCHES ARRACHÉES<br>JUSQU\'À 5 MÈTRES', 52, '#d8d2c2', 'type', 'tw');
+  txt(6, W(6, 'voir'), 860, 'POUR VOIR QUOI ?', 120, '#ff4d3d', 'slam');
+  // 7 — spring, the ravine
+  photo(7, 0, 'ia-ravin', { z0: 1.2, z1: 1.0, dim: .45, gray: 1 });
+  txt(7, .1, 430, 'MAI 1959 — LE RAVIN', 48, '#d8d2c2', 'type', 'tw');
+  txt(7, W(7, 'Côtes'), 580, 'CÔTES BRISÉES', 120, '#e9e4d8');
+  txt(7, W(7, 'Crâne'), 730, 'CRÂNE FRACTURÉ', 120, '#ff4d3d', 'slam');
+  txt(7, W(7, 'Lioudmila'), 930, '<span class="redact">LIOUDMILA, 20 ANS — LANGUE : ABSENTE</span>', 50, '#111', 'slam', 'tw');
+  // 8 — identifying belongings
+  photo(8, 0, 'ia-affaires', { z0: 1.0, z1: 1.18, dim: .6, gray: 1 });
+  txt(8, .1, 1250, 'PROCÈS-VERBAL D\'IDENTIFICATION', 46, '#d8d2c2', 'type', 'tw');
+  txt(8, W(8, 'reconnais'), 640, 'TU LES RECONNAIS<br>TOUS', 130, '#e9e4d8', 'slam');
+  hb(8, [2.2, 3.2, 4.2]);
+  // 9 — a lifetime of searching (real case-file cover)
+  photo(9, 0, 'real-dossier', { z0: 1.0, z1: 1.15, dim: .2, gray: 1 });
+  txt(9, W(9, 'avalanche'), 520, '▸ une avalanche ?', 66, '#d8d2c2', 'type', 'tw');
+  txt(9, W(9, 'armée'), 640, '▸ l\'armée ?', 66, '#d8d2c2', 'type', 'tw');
+  txt(9, W(9, 'Autre'), 760, '▸ autre chose ?', 66, '#9dffb0', 'type', 'tw');
+  txt(9, W(9, 'Personne'), 960, '<span class="stamp">SANS RÉPONSE</span>', 90, '#e5383b', 'slam');
+  // 10 — last wish
+  photo(10, 0, 'real-cloture', { z0: 1.1, z1: 1.25, dim: .15, gray: 1, pos: '50% 30%' });
+  txt(10, .1, 470, 'AVRIL 2013 — EKATERINBOURG', 46, '#d8d2c2', 'type', 'tw');
+  txt(10, W(10, 'dernier'), 660, 'UN DERNIER VŒU', 120, '#e9e4d8');
+  txt(10, W(10, 'question'), 840, 'UNE SEULE QUESTION', 90, '#e9e4d8');
+  // 11 — the question (callback to the tent)
+  photo(11, 0, 'ia-tente-loin', { z0: 1.0, z1: 1.2, dim: .35, gray: 1, pos: '22% 60%' });
+  txt(11, .1, 430, '« QU\'EST-IL VRAIMENT ARRIVÉ<br>À MES AMIS, CETTE NUIT-LÀ ? »', 50, '#e9e4d8', 'type', 'tw');
+  txt(11, W(11, 'toi'), 760, '<span class="stamp">ET TOI ?</span>', 120, '#e5383b', 'slam');
+  txt(11, W(11, 'toi') + .5, 1000, 'Youri Youdine (1937–2013), seul survivant du groupe Diatlov', 34, '#d8d2c2', 'fade', 'tw');
+  window.CUES = CUES.sort((a, b) => a.t - b.t);
+}
+
+function render(t) {
+  const L = TL.lines, f = Math.round(t * 30);
+  let idx = 0; L.forEach((l, i) => { if (t >= l.start - 0.25) idx = i; });
+  const ln = L[idx], lt = t - ln.start, speaking = t >= ln.start && t <= ln.end, dur = ln.end - ln.start + .8;
+  document.getElementById('bari').style.width = (100 * clamp(t / TL.total)) + '%';
+  document.getElementById('rec').style.opacity = (Math.floor(t * 1.5) % 2) ? .25 : 1;
+  document.getElementById('grain').style.transform = `translate(${Math.floor(rnd(f) * 50) - 25}px, ${Math.floor(rnd(f + 9) * 50) - 25}px)`;
+  // texts
+  for (const x of TEXTS) {
+    const st = t - S(x.scene) - x.at;
+    if (idx !== x.scene || st < 0) { x.el.style.display = 'none'; continue; }
+    x.el.style.display = 'block';
+    if (x.kind === 'type') { const s = [...x.el.dataset.full], n = Math.ceil(s.length * clamp(st / (s.length * .045))); x.el.textContent = s.slice(0, n).join('') + (n < s.length && f % 8 < 4 ? '▌' : ''); x.el.style.opacity = 1; x.el.style.transform = ''; }
+    else if (x.kind === 'slam') { const k = clamp(st / .18); x.el.style.opacity = k; x.el.style.transform = `scale(${lerp(1.8, 1, easeOut(k))})`; }
+    else { x.el.style.opacity = easeOut(st / .7); x.el.style.transform = `translateY(${(1 - easeOut(st / .7)) * 30}px)`; x.el.style.filter = `blur(${(1 - easeOut(st / .5)) * 8}px)`; }
+  }
+  // photo with flicker, slow push, grading
+  let ph = null; for (const p of PHOTOS) if (p.scene === idx && lt >= p.at) ph = p;
+  const img = document.getElementById('fimg'), cr = document.getElementById('credit');
+  let pending = null;
+  if (ph && ph.src) {
+    img.style.display = 'block';
+    if (img.dataset.want !== ph.src) { img.dataset.want = ph.src; img.setAttribute('src', ph.src); pending = img.decode().catch(() => {}); }
+    const k = clamp((lt - ph.at) / Math.max(1, dur - ph.at));
+    img.style.objectPosition = ph.pos; img.style.transformOrigin = ph.pos;
+    img.style.transform = `translate(${lerp(ph.x0, ph.x1, k)}px,0) scale(${lerp(ph.z0, ph.z1, k)})`;
+    const fadeIn = ph.reveal ? easeOut((lt - ph.at) / 1.6) : clamp((lt - ph.at + .25) / .5);
+    const flick = rnd(f * 3.3) < .03 ? .8 : 1;
+    img.style.filter = `brightness(${(Math.min(1.05, ph.dim * 1.5) * fadeIn * flick).toFixed(3)}) grayscale(${ph.gray * .5}) contrast(1.15) saturate(${ph.sat || .9})`;
+    cr.textContent = ph.credit;
+  } else { img.style.display = 'none'; cr.textContent = ''; }
+  // red flash on slams
+  let fl = 0; for (const x of TEXTS) if (x.kind === 'slam') { const d = t - S(x.scene) - x.at; if (d >= 0 && d < .35) fl = Math.max(fl, .35 * (1 - d / .35)); }
+  const fe = document.getElementById('flash'); fe.style.background = '#8b0000'; fe.style.opacity = fl.toFixed(3);
+  // captions: 2 words, current word in red
+  const ws = words(idx), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const pp = clamp(lt / (ln.end - ln.start)) * sum; let acc = 0, cur = ws.length - 1;
+  for (let i = 0; i < ws.length; i++) { acc += wt[i]; if (pp < acc) { cur = i; break; } }
+  const c0 = Math.floor(cur / 2) * 2, cap = document.getElementById('caption');
+  cap.innerHTML = ws.slice(c0, c0 + 2).map((w, i) => `<span class="${c0 + i === cur && speaking ? 'on' : ''}">${w.toUpperCase().replace('[WHISPERING]', '')}</span>`).join(' ');
+  cap.style.opacity = (t < ln.start - .1 || t > ln.end + .2) ? 0 : 1;
+  return pending;
+}
+window.init = async tl => { TL = tl; await document.fonts.ready; build(); return window.CUES; };
+window.render = render;
+</script>
+</body>
+</html>
