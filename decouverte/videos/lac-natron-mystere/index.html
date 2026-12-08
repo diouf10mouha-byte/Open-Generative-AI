@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+  body { position: relative; font-family: 'Bebas Neue', 'Noto Color Emoji', sans-serif; }
+  #full { position: absolute; inset: 0; overflow: hidden; background: #000; }
+  #full img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,.92) 100%); }
+  #grade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 62%, rgba(0,0,0,.9)); }
+  #grain { position: absolute; inset: -50px; background: url(photos/grain.png); opacity: .13; mix-blend-mode: overlay; }
+  #flash { position: absolute; inset: 0; opacity: 0; }
+  #txt { position: absolute; inset: 0; }
+  .t { position: absolute; left: 0; right: 0; text-align: center; color: #eee; display: none; transform-origin: 50% 50%; letter-spacing: 3px;
+       text-shadow: 0 0 30px rgba(0,0,0,.9), 0 4px 12px rgba(0,0,0,.9); }
+  .tw { font-family: 'Special Elite', monospace; letter-spacing: 1px; }
+  .stamp { display: inline-block; border: 8px solid #c1121f; color: #e5383b; padding: 6px 30px 0; transform: rotate(-8deg); }
+  .redact { background: #e9e4d8; color: #111; padding: 0 18px; }
+  #file { position: absolute; top: 70px; left: 60px; font-family: 'Special Elite', monospace; font-size: 34px; color: #d8d2c2; opacity: .85; }
+  #rec { position: absolute; top: 72px; right: 60px; font-family: 'Special Elite', monospace; font-size: 30px; color: #e5383b; }
+  #credit { position: absolute; left: 40px; bottom: 60px; font-family: 'Special Elite'; font-size: 22px; color: rgba(255,255,255,.6); }
+  #caption { position: absolute; top: 1490px; left: 50px; right: 50px; text-align: center; font-size: 92px; line-height: 1.1; letter-spacing: 2px;
+             color: #f2efe8; text-shadow: 0 0 22px #000, 0 4px 10px #000, 0 0 4px #000; }
+  #caption span { display: inline-block; margin: 0 12px; }
+  #caption span.on { color: #ff4d3d; }
+  #bar { position: absolute; left: 60px; right: 60px; top: 130px; height: 4px; background: rgba(255,255,255,.15); }
+  #bar i { display: block; height: 100%; background: #c1121f; }
+</style>
+</head>
+<body>
+<div id="full"><img id="fimg" alt=""></div>
+<div id="grade"></div><div id="vig"></div><div id="grain"></div><div id="flash"></div>
+<div id="txt"></div>
+<div id="file">DOSSIER #01 — LAC NATRON</div><div id="rec">● REC</div>
+<div id="bar"><i id="bari"></i></div>
+<div id="credit"></div>
+<div id="caption"></div>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const rnd = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+let TL; const TEXTS = [], PHOTOS = [], CUES = [];
+const S = i => TL.lines[i].start;
+function words(i) { return TL.lines[i].text.replace(/…/g, ' ').split(/\s+/).filter(w => w && !/^[:;!?,.]$/.test(w)); }
+function W(i, needle) {
+  const ws = words(i), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const d = TL.lines[i].end - TL.lines[i].start; let acc = 0;
+  for (let k = 0; k < ws.length; k++) { if (ws[k].toLowerCase().includes(needle.toLowerCase())) return d * acc / sum; acc += wt[k]; }
+  console.warn('word not found', i, needle); return 0;
+}
+// kind: 'fade' (slow fade-in), 'type' (typewriter), 'slam' (stamp)
+function txt(scene, at, y, html, size, color = '#eee', kind = 'fade', cls = '') {
+  const el = document.createElement('div'); el.className = 't ' + cls; el.style.top = y + 'px'; el.style.fontSize = size + 'px'; el.style.color = color;
+  el.innerHTML = html; el.dataset.full = html.replace(/<br>/g, '\n').replace(/<[^>]+>/g, ''); if (kind === 'type') el.style.whiteSpace = 'pre-line'; document.getElementById('txt').appendChild(el); TEXTS.push({ el, scene, at, kind, html });
+  if (kind === 'type') CUES.push({ t: S(scene) + at, fx: 'typewriter' });
+  if (kind === 'slam') CUES.push({ t: S(scene) + at, fx: 'boom' });
+}
+const CR = { L43: 'NASA (ISS030-E-35480), domaine public', V05: 'Photo : Clem23, CC BY-SA 3.0', V08: 'Photo : Daniel Msirikale, CC BY-SA 4.0',
+  L46: 'Photo : Christoph Strässler, CC BY-SA 2.0', L47: 'Photo : Richard Mortel, CC BY 2.0', V13: 'Photo : Daniel Msirikale, CC BY-SA 4.0',
+  F14: 'Photo : Dixon099, CC BY 4.0', F28: 'Photo : Diego Delso, CC BY-SA 4.0', F24: 'Photo : Diego Delso, CC BY-SA 4.0', 'statue-ia': 'illustration générée par IA' };
+// photo: dim = brightness, gray = desaturation 0..1, pos = focal point; reveal = brightness ramps up from black
+function photo(scene, at, id, o = {}) { PHOTOS.push(Object.assign({ scene, at, src: id ? `photos/${id}.jpg` : null, credit: CR[id] || '', z0: 1.08, z1: 1.0, x0: 0, x1: 0, dim: .55, gray: .35, pos: '50% 45%' }, o)); }
+
+function build() {
+  CUES.push({ t: .05, fx: 'boom' });
+  TL.lines.forEach((l, i) => { if (i) CUES.push({ t: l.start - .35, fx: 'whoosh' }); });
+  // 0 — the frozen bird
+  photo(0, 0, 'statue-ia', { z0: 1.25, z1: 1.05, dim: .45, gray: .5 });
+  txt(0, W(0, 'statue'), 520, 'FIGÉ POUR TOUJOURS', 110, '#e9e4d8');
+  txt(0, W(0, 'légende'), 760, '<span class="stamp">PAS UNE LÉGENDE</span>', 100, '#e5383b', 'slam');
+  // 1 — location
+  photo(1, 0, 'L46', { z0: 1.0, z1: 1.12, dim: .45, gray: .6 });
+  txt(1, .1, 470, 'TANZANIE — 2°25′S · 36°00′E', 46, '#d8d2c2', 'type', 'tw');
+  txt(1, W(1, 'presque'), 760, 'PRESQUE RIEN<br>NE VIT ICI', 130, '#e9e4d8');
+  // 2 — red from space
+  photo(2, 0, 'L43', { z0: 1.0, z1: 1.35, dim: .75, gray: 0, pos: '18% 62%', sat: 1.7 });
+  txt(2, W(2, 'plaie'), 480, 'UNE PLAIE OUVERTE', 100, '#e9e4d8');
+  txt(2, W(2, 'Rouge'), 640, 'ROUGE SANG', 190, '#ff2e1f', 'slam');
+  // 3 — burning water
+  photo(3, 0, 'V05', { z0: 1.15, z1: 1.0, dim: .5, gray: .3 });
+  txt(3, W(3, 'brûler'), 520, '⚠ BRÛLURES', 130, '#ff4d3d', 'slam');
+  txt(3, W(3, 'quarante'), 760, '40°C', 170, '#e9e4d8');
+  txt(3, W(3, 'pH'), 960, 'pH 10,5', 150, '#9dffb0');
+  [1.0, 1.6, 2.2].forEach(d => CUES.push({ t: S(3) + d, fx: 'heartbeat' }));
+  // 4 — the volcano
+  photo(4, 0, 'V08', { z0: 1.0, z1: 1.2, dim: .5, gray: .35 });
+  txt(4, .2, 470, 'OL DOINYO LENGAI', 56, '#d8d2c2', 'type', 'tw');
+  txt(4, W(4, 'Montagne'), 600, '« LA MONTAGNE DE DIEU »', 100, '#e9e4d8');
+  txt(4, W(4, 'natron'), 1000, '<span class="redact">NATRON</span>', 150, '#111', 'slam');
+  // 5 — mummies (no photo: dark screen + typewriter)
+  photo(5, 0, null);
+  txt(5, .1, 640, '🏺', 200);
+  txt(5, W(5, 'Égyptiens'), 900, 'utilisé pour momifier<br>les morts en Égypte', 64, '#d8d2c2', 'type', 'tw');
+  // 6 — it freezes
+  photo(6, 0, 'L47', { z0: 1.2, z1: 1.0, dim: .35, gray: .9 });
+  txt(6, W(6, 'pourrit'), 560, 'RIEN NE POURRIT', 110, '#e9e4d8');
+  txt(6, W(6, 'fige'), 760, 'TOUT SE FIGE.', 170, '#ffffff', 'slam');
+  // 7 — whisper on black
+  photo(7, 0, null);
+  txt(7, W(7, 'vrai'), 820, 'MAIS LE VRAI MYSTÈRE…', 110, '#e9e4d8');
+  // 8 — reveal: the flamingos
+  photo(8, 0, 'F14', { z0: 1.35, z1: 1.05, dim: .85, gray: 0, reveal: true, sat: 1.3 });
+  CUES.push({ t: S(8) + .1, fx: 'boom' });
+  txt(8, W(8, 'centaines'), 480, 'DES CENTAINES DE MILLIERS', 90, '#ffd6e4');
+  txt(8, W(8, 'Exprès'), 640, '<span class="stamp" style="border-color:#ff8fb3;color:#ff8fb3">EXPRÈS.</span>', 100, '#ff8fb3', 'slam');
+  // 9 — three out of four
+  photo(9, 0, 'F28', { z0: 1.3, z1: 1.05, x0: -50, x1: 50, dim: .7, gray: 0, sat: 1.2 });
+  txt(9, W(9, 'Trois'), 520, '3 SUR 4', 220, '#ffd6e4');
+  txt(9, W(9, 'prédateur'), 780, 'AUCUN PRÉDATEUR', 100, '#e9e4d8');
+  // 10 — ending + question
+  photo(10, 0, 'F24', { z0: 1.0, z1: 1.2, dim: .55, gray: .2 });
+  txt(10, W(10, 'tue'), 480, 'LE LAC QUI TUE…', 120, '#ff4d3d');
+  txt(10, W(10, 'vie'), 640, '…DONNE LA VIE', 120, '#ffd6e4');
+  txt(10, W(10, 'oserais'), 900, 'TU OSERAIS ?', 150, '#ffffff', 'slam');
+  window.CUES = CUES.sort((a, b) => a.t - b.t);
+}
+
+function render(t) {
+  const L = TL.lines, f = Math.round(t * 30);
+  let idx = 0; L.forEach((l, i) => { if (t >= l.start - 0.25) idx = i; });
+  const ln = L[idx], lt = t - ln.start, speaking = t >= ln.start && t <= ln.end, dur = ln.end - ln.start + .8;
+  document.getElementById('bari').style.width = (100 * clamp(t / TL.total)) + '%';
+  document.getElementById('rec').style.opacity = (Math.floor(t * 1.5) % 2) ? .25 : 1;
+  document.getElementById('grain').style.transform = `translate(${Math.floor(rnd(f) * 50) - 25}px, ${Math.floor(rnd(f + 9) * 50) - 25}px)`;
+  // texts
+  for (const x of TEXTS) {
+    const st = t - S(x.scene) - x.at;
+    if (idx !== x.scene || st < 0) { x.el.style.display = 'none'; continue; }
+    x.el.style.display = 'block';
+    if (x.kind === 'type') { const s = [...x.el.dataset.full], n = Math.ceil(s.length * clamp(st / (s.length * .045))); x.el.textContent = s.slice(0, n).join('') + (n < s.length && f % 8 < 4 ? '▌' : ''); x.el.style.opacity = 1; x.el.style.transform = ''; }
+    else if (x.kind === 'slam') { const k = clamp(st / .18); x.el.style.opacity = k; x.el.style.transform = `scale(${lerp(1.8, 1, easeOut(k))})`; }
+    else { x.el.style.opacity = easeOut(st / .7); x.el.style.transform = `translateY(${(1 - easeOut(st / .7)) * 30}px)`; x.el.style.filter = `blur(${(1 - easeOut(st / .5)) * 8}px)`; }
+  }
+  // photo with flicker, slow push, grading
+  let ph = null; for (const p of PHOTOS) if (p.scene === idx && lt >= p.at) ph = p;
+  const img = document.getElementById('fimg'), cr = document.getElementById('credit');
+  let pending = null;
+  if (ph && ph.src) {
+    img.style.display = 'block';
+    if (img.dataset.want !== ph.src) { img.dataset.want = ph.src; img.setAttribute('src', ph.src); pending = img.decode().catch(() => {}); }
+    const k = clamp((lt - ph.at) / Math.max(1, dur - ph.at));
+    img.style.objectPosition = ph.pos; img.style.transformOrigin = ph.pos;
+    img.style.transform = `translate(${lerp(ph.x0, ph.x1, k)}px,0) scale(${lerp(ph.z0, ph.z1, k)})`;
+    const fadeIn = ph.reveal ? easeOut((lt - ph.at) / 1.6) : clamp((lt - ph.at + .25) / .5);
+    const flick = rnd(f * 3.3) < .06 ? .55 : 1;
+    img.style.filter = `brightness(${(ph.dim * fadeIn * flick).toFixed(3)}) grayscale(${ph.gray}) contrast(1.15) saturate(${ph.sat || .9})`;
+    cr.textContent = ph.credit;
+  } else { img.style.display = 'none'; cr.textContent = ''; }
+  // red flash on slams
+  let fl = 0; for (const x of TEXTS) if (x.kind === 'slam') { const d = t - S(x.scene) - x.at; if (d >= 0 && d < .35) fl = Math.max(fl, .35 * (1 - d / .35)); }
+  const fe = document.getElementById('flash'); fe.style.background = '#8b0000'; fe.style.opacity = fl.toFixed(3);
+  // captions: 2 words, current word in red
+  const ws = words(idx), wt = ws.map(w => w.length + 2), sum = wt.reduce((a, b) => a + b, 0);
+  const pp = clamp(lt / (ln.end - ln.start)) * sum; let acc = 0, cur = ws.length - 1;
+  for (let i = 0; i < ws.length; i++) { acc += wt[i]; if (pp < acc) { cur = i; break; } }
+  const c0 = Math.floor(cur / 2) * 2, cap = document.getElementById('caption');
+  cap.innerHTML = ws.slice(c0, c0 + 2).map((w, i) => `<span class="${c0 + i === cur && speaking ? 'on' : ''}">${w.toUpperCase().replace('[WHISPERING]', '')}</span>`).join(' ');
+  cap.style.opacity = (t < ln.start - .1 || t > ln.end + .2) ? 0 : 1;
+  return pending;
+}
+window.init = async tl => { TL = tl; await document.fonts.ready; build(); return window.CUES; };
+window.render = render;
+</script>
+</body>
+</html>
