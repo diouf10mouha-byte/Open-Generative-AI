@@ -9,9 +9,9 @@
   body { position: relative; font-family: 'Bebas Neue', 'Noto Color Emoji', sans-serif; }
   #full { position: absolute; inset: 0; overflow: hidden; background: #000; }
   #full img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
-  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(0,0,0,0) 35%, rgba(0,0,0,.92) 100%); }
-  #grade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.65), rgba(0,0,0,0) 28%, rgba(0,0,0,0) 62%, rgba(0,0,0,.9)); }
-  #grain { position: absolute; inset: -50px; background: url(photos/grain.png); opacity: .13; mix-blend-mode: overlay; }
+  #vig { position: absolute; inset: 0; background: radial-gradient(ellipse 75% 60% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.6) 100%); }
+  #grade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 25%, rgba(0,0,0,0) 65%, rgba(0,0,0,.75)); }
+  #grain { position: absolute; inset: -50px; background: url(photos/grain.png); opacity: .08; mix-blend-mode: overlay; }
   #flash { position: absolute; inset: 0; opacity: 0; }
   #txt { position: absolute; inset: 0; }
   .t { position: absolute; left: 0; right: 0; text-align: center; color: #eee; display: none; transform-origin: 50% 50%; letter-spacing: 3px;
@@ -146,8 +146,8 @@ function render(t) {
     img.style.objectPosition = ph.pos; img.style.transformOrigin = ph.pos;
     img.style.transform = `translate(${lerp(ph.x0, ph.x1, k)}px,0) scale(${lerp(ph.z0, ph.z1, k)})`;
     const fadeIn = ph.reveal ? easeOut((lt - ph.at) / 1.6) : clamp((lt - ph.at + .25) / .5);
-    const flick = rnd(f * 3.3) < .06 ? .55 : 1;
-    img.style.filter = `brightness(${(ph.dim * fadeIn * flick).toFixed(3)}) grayscale(${ph.gray}) contrast(1.15) saturate(${ph.sat || .9})`;
+    const flick = rnd(f * 3.3) < .03 ? .8 : 1;
+    img.style.filter = `brightness(${(Math.min(1.05, ph.dim * 1.5) * fadeIn * flick).toFixed(3)}) grayscale(${ph.gray * .5}) contrast(1.15) saturate(${ph.sat || .9})`;
     cr.textContent = ph.credit;
   } else { img.style.display = 'none'; cr.textContent = ''; }
   // red flash on slams
